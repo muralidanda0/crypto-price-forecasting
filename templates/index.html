@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoVision - Cryptocurrency Price Forecasting Platform</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Plotly.js for interactive rendering -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <!-- Tailwind or custom CSS -> We use custom Vanilla CSS for absolute control & glassmorphism -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+    <!-- Main Background Grid/Glow Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Global Layout Wrapper -->
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <i class="fa-solid fa-chart-line-up brand-icon"></i>
+                <div class="logo-text">
+                    <h1>CryptoVision</h1>
+                    <span class="tagline">AI-Powered Price Forecasting Platform</span>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <div class="dropdown-wrapper">
+                    <label for="coin-selector"><i class="fa-solid fa-coins"></i> Select Asset</label>
+                    <select id="coin-selector" class="custom-select">
+                        <option value="bitcoin" selected>Bitcoin (BTC)</option>
+                        <option value="ethereum">Ethereum (ETH)</option>
+                        <option value="solana">Solana (SOL)</option>
+                        <option value="dogecoin">Dogecoin (DOGE)</option>
+                    </select>
+                </div>
+                
+                <button id="retrain-btn" class="btn btn-primary btn-glow">
+                    <i class="fa-solid fa-arrows-rotate"></i> Retrain Models
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Training Status Bar -->
+        <div id="training-toast" class="training-toast hidden">
+            <div class="toast-content">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                <span id="training-toast-text">Retraining models in the background...</span>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Panel: Stats and Controls -->
+            <section class="side-panel">
+                
+                <!-- Live Info Widget -->
+                <div class="glass-card stat-widget animated-card">
+                    <div class="coin-profile">
+                        <img id="coin-logo" src="https://assets.coingecko.com/coins/images/placeholder/large.png" alt="Coin Logo" class="coin-logo">
+                        <div>
+                            <h2 id="coin-name">Bitcoin</h2>
+                            <span id="coin-symbol" class="badge">BTC</span>
+                        </div>
+                    </div>
+                    
+                    <div class="price-display">
+                        <span class="label">Live Price</span>
+                        <div class="price-row">
+                            <span id="live-price" class="price">$0.00</span>
+                            <span id="price-change-24h" class="change pos"><i class="fa-solid fa-caret-up"></i> 0.00%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="meta-grid">
+                        <div class="meta-item">
+                            <span class="meta-label">Market Cap</span>
+                            <span id="market-cap" class="meta-value">$0.00</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">24h Volume</span>
+                            <span id="volume-24h" class="meta-value">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Market Insight / Sentiment -->
+                <div class="glass-card insight-widget animated-card">
+                    <h3><i class="fa-solid fa-brain-circuit text-cyan"></i> AI Signal Insights</h3>
+                    
+                    <div class="signal-indicator">
+                        <div class="gauge-wrapper">
+                            <div class="gauge-center">
+                                <span id="signal-badge" class="signal-text signal-hold">HOLD</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="insight-detail">
+                        <div class="insight-row">
+                            <span>Relative Strength Index (RSI):</span>
+                            <strong id="rsi-val">--</strong>
+                        </div>
+                        <div class="insight-row">
+                            <span>Moving Averages (SMA):</span>
+                            <strong id="sma-cross-val">--</strong>
+                        </div>
+                        <p id="signal-description" class="signal-desc">Analyzing real-time indicators and historic trend matrices to predict future directional momentum...</p>
+                    </div>
+                </div>
+                
+                <!-- Model Performance Card -->
+                <div class="glass-card metrics-widget animated-card">
+                    <h3><i class="fa-solid fa-award text-gold"></i> Model Evaluation Benchmarks</h3>
+                    <p class="section-desc">Comparison of predictive errors across models calculated on chronological historical testing datasets.</p>
+                    
+                    <div class="table-responsive">
+                        <table class="metrics-table">
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th title="Root Mean Squared Error (Lower is better)">RMSE</th>
+                                    <th title="Mean Absolute Error (Lower is better)">MAE</th>
+                                    <th title="Mean Absolute Percentage Error (Lower is better)">MAPE</th>
+                                    <th title="R-Squared Accuracy Coefficient (Closer to 1 is better)">R²</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="row-lstm">
+                                    <td class="model-name"><i class="fa-solid fa-layer-group text-purple"></i> LSTM</td>
+                                    <td class="metric-rmse">--</td>
+                                    <td class="metric-mae">--</td>
+                                    <td class="metric-mape">--</td>
+                                    <td class="metric-r2">--</td>
+                                </tr>
+                                <tr id="row-rf">
+                                    <td class="model-name"><i class="fa-solid fa-tree text-yellow"></i> Rand Forest</td>
+                                    <td class="metric-rmse">--</td>
+                                    <td class="metric-mae">--</td>
+                                    <td class="metric-mape">--</td>
+                                    <td class="metric-r2">--</td>
+                                </tr>
+                                <tr id="row-lr">
+                                    <td class="model-name"><i class="fa-solid fa-chart-line text-blue"></i> Lin Reg</td>
+                                    <td class="metric-rmse">--</td>
+                                    <td class="metric-mae">--</td>
+                                    <td class="metric-mape">--</td>
+                                    <td class="metric-r2">--</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Right Panel: Interactive Charts -->
+            <section class="main-panel">
+                
+                <!-- Forecast Timeline Selector & Mode -->
+                <div class="chart-controls glass-card">
+                    <div class="toggle-group" id="forecast-toggles">
+                        <button class="toggle-btn active" data-model="lstm"><i class="fa-solid fa-square-check text-purple"></i> LSTM Neural Net</button>
+                        <button class="toggle-btn active" data-model="random_forest"><i class="fa-solid fa-square-check text-yellow"></i> Random Forest</button>
+                        <button class="toggle-btn active" data-model="linear_regression"><i class="fa-solid fa-square-check text-blue"></i> Linear Regression</button>
+                    </div>
+                    
+                    <div class="toggle-group" id="indicator-toggles">
+                        <button class="toggle-btn" id="toggle-sma"><i class="fa-solid fa-circle-nodes"></i> Overlay SMA Averages</button>
+                        <button class="toggle-btn" id="toggle-rsi"><i class="fa-solid fa-chart-area"></i> Show RSI Subplot</button>
+                    </div>
+                </div>
+
+                <!-- Primary Chart Wrapper -->
+                <div class="glass-card chart-card">
+                    <div id="chart-loading" class="chart-loading">
+                        <div class="spinner-wrapper">
+                            <i class="fa-solid fa-circle-notch fa-spin spinner"></i>
+                            <span>Fetching data and generating future forecast arrays...</span>
+                        </div>
+                    </div>
+                    <div id="price-chart" class="plotly-chart"></div>
+                </div>
+                
+                <!-- Description Panel -->
+                <div class="glass-card description-card animated-card">
+                    <h3><i class="fa-solid fa-circle-info text-blue"></i> Platform Methodology</h3>
+                    <div class="methodology-grid">
+                        <div>
+                            <h4>Data Stream</h4>
+                            <p>CryptoVision pulls real-time closing data from the public CoinGecko API, caching arrays locally. Technical indicators are mapped recursively to enhance structural features.</p>
+                        </div>
+                        <div>
+                            <h4>Deep Learning (LSTM)</h4>
+                            <p>Long Short-Term Memory networks process sequential dependencies. An iterative, sliding window approach projects closing values for the next 30 days.</p>
+                        </div>
+                        <div>
+                            <h4>Regression baselines</h4>
+                            <p>Linear Regression and Random Forest models are fitted over parallel sequences to capture linear trends and non-linear boundaries as baseline comparisons.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>CryptoVision Platform &copy; 2026. Prepared for Machine Learning Portfolios.</p>
+            <div class="footer-links">
+                <a href="https://www.coingecko.com" target="_blank"><i class="fa-solid fa-link"></i> Powered by CoinGecko API</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Local App JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

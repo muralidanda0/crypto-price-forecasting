@@ -1,0 +1,26 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Local databases and JSON caches
+data/*.json
+data/*.csv
+!data/*.example
+
+# Serialized ML weights
+models/*.keras
+models/*.pkl
+
+# OS metadata
+.DS_Store
+Thumbs.db
